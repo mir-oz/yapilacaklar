@@ -1,0 +1,6 @@
+# Bu depo herkese açık olabilir: içine hiçbir zaman veri girmemeli.
+gorevler*.json
+*.sifreli
+yedek/
+.DS_Store
+node_modules/

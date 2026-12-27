@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<title>Yapılacaklar</title>
+<link rel="stylesheet" href="bicim.css?s=20261227122000">
+</head>
+<body>
+
+<!-- Giriş: erişim anahtarı ve parola. İkisi de yalnızca bu cihazda kalır. -->
+<main class="giris" id="giris" hidden>
+  <h1>Yapılacaklar</h1>
+  <p class="giris-aciklama" id="girisAciklama"></p>
+  <div class="hata" id="girisHata" role="alert" hidden></div>
+  <form id="girisForm" autocomplete="off">
+    <label class="alan" id="anahtarAlani"><span>Erişim anahtarı</span>
+      <input type="password" name="anahtar" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <label class="alan" id="parolaAlani" hidden><span id="parolaEtiketi">Parola</span>
+      <input type="password" name="parola" autocomplete="current-password"></label>
+    <label class="alan" id="parola2Alani" hidden><span>Parola (yeniden)</span>
+      <input type="password" name="parola2" autocomplete="new-password"></label>
+    <label class="alan" id="aktarAlani" hidden><span>Var olan listeni içe aktar (isteğe bağlı): gorevler.json</span>
+      <input type="file" name="dosya" accept=".json,application/json"></label>
+    <label class="onay-kutusu" id="hatirlaAlani" hidden><input type="checkbox" name="hatirla" checked> <span>Bu cihazda hatırla</span></label>
+    <button type="submit" id="girisDugme">Devam</button>
+  </form>
+  <p class="giris-not" id="girisNot"></p>
+</main>
+
+<div class="kabuk" id="kabuk" hidden>
+  <aside class="yan">
+    <h1>Yapılacaklar</h1>
+    <p class="bugun" id="bugun"></p>
+    <nav id="nav" aria-label="Kategoriler"></nav>
+    <p class="dipnot"><kbd>N</kbd> yeni iş · <kbd>/</kbd> ara · <kbd>Esc</kbd> kapat</p>
+    <p class="esitleme"><span id="esitleme" role="status"></span><button type="button" id="cikis">Çıkış</button></p>
+  </aside>
+  <main>
+    <div class="hata" id="hata" role="alert" hidden></div>
+    <div class="ust">
+      <h2 id="baslik">Tüm işler</h2>
+      <span class="sayi" id="sayi"></span>
+      <button type="button" class="kat-sil" id="katSil" hidden>Kategoriyi sil</button>
+      <input type="search" id="ara" placeholder="Ara" aria-label="İşlerde ara" autocomplete="off">
+    </div>
+    <div class="onay" id="katOnay" hidden>
+      <span></span>
+      <button type="button" class="sil" id="katOnayEvet">Sil</button>
+      <button type="button" id="katOnayHayir">Vazgeç</button>
+    </div>
+    <form class="ekle" id="ekle" autocomplete="off">
+      <div class="ekle-ust">
+        <input id="yeni" name="baslik" placeholder="Yeni iş" aria-label="Yeni iş" maxlength="300">
+        <button type="submit">Ekle</button>
+      </div>
+      <div class="ekle-alt">
+        <label>Kategori <select name="kategori"></select></label>
+        <label>Tarih <input type="date" name="tarih"></label>
+      </div>
+    </form>
+    <div id="liste"></div>
+  </main>
+</div>
+
+<form class="devam" id="devam" autocomplete="off" hidden>
+  <input name="baslik" aria-label="Devam işi" placeholder="Sıradaki iş" maxlength="300">
+  <input type="date" name="tarih" aria-label="Tarih">
+  <button type="submit">Ekle</button>
+  <button type="button" class="kapat" id="devamKapat" aria-label="Vazgeç">×</button>
+</form>
+<div class="bildirim" id="bildirim" role="status" hidden></div>
+
+<script src="ayar.js?s=20261227122000"></script>
+<script src="depo.js?s=20261227122000"></script>
+<script src="uygulama.js?s=20261227122000"></script>
+</body>
+</html>
