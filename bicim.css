@@ -44,7 +44,7 @@ a{color:inherit;text-decoration:none}
 .yan .bugun{margin:6px 0 30px;color:var(--soluk);font-size:13px}
 .yan nav{display:flex;flex-direction:column;font-size:15px}
 .yan nav a{display:flex;align-items:baseline;gap:8px;padding:7px 0;color:var(--ikincil);transition:color var(--gecis)}
-.yan nav a:hover{color:var(--metin)}
+@media (hover:hover){ .yan nav a:hover{color:var(--metin)} }
 .yan nav a.secili{color:var(--metin);font-weight:600}
 .yan nav a span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .yan nav a b{font-weight:400;color:var(--soluk);font-size:13px;font-variant-numeric:tabular-nums}
@@ -116,11 +116,11 @@ a{color:inherit;text-decoration:none}
 .kutu{flex:none;padding:15px 14px 15px 2px;cursor:pointer;line-height:0}
 .kutu input{position:absolute;opacity:0;width:18px;height:18px;margin:0;cursor:pointer}
 .kutu span{display:block;width:18px;height:18px;border:1.5px solid var(--soluk);border-radius:2px;background:var(--zemin);transition:border-color var(--gecis),background var(--gecis)}
-.kutu:hover span{border-color:var(--vurgu)}
+@media (hover:hover){ .kutu:hover span{border-color:var(--vurgu)} }
 .kutu input:focus-visible+span{outline:2px solid var(--vurgu);outline-offset:2px}
 .kutu input:checked+span{border-color:var(--vurgu);background:var(--vurgu) var(--tik)}
 .govde{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;border:0;background:none;text-align:left;padding:12px 0;color:inherit}
-.govde:hover .ad{color:var(--vurgu)}
+@media (hover:hover){ .govde:hover .ad{color:var(--vurgu)} }
 .ad{flex:1 1 300px;min-width:0;overflow-wrap:anywhere;transition:color var(--gecis)}
 .onc-yuksek .ad{font-weight:600}
 .onc-dusuk .ad{color:var(--soluk)}
@@ -143,7 +143,7 @@ a{color:inherit;text-decoration:none}
 .gecmis .bitmis .tik{background:var(--soluk) var(--tik)}
 .gecmis .eski{flex:1 1 240px;min-width:0;overflow-wrap:anywhere;transition:color var(--gecis)}
 .gecmis .bitmis .eski{text-decoration:line-through}
-.gecmis button:hover .eski{color:var(--vurgu)}
+@media (hover:hover){ .gecmis button:hover .eski{color:var(--vurgu)} }
 
 /* ---- düzenleme ---- */
 .duzenle{padding:4px 0 18px 34px;display:grid;gap:14px}
@@ -174,6 +174,7 @@ a{color:inherit;text-decoration:none}
 .alt button.sil.onayli{background:var(--hata);border-color:var(--hata);color:#fff;padding:6px 16px;text-decoration:none}
 
 .bos{color:var(--soluk);margin:36px 0}
+.son{display:none}
 
 /* ---- alttaki bildirim ve devam çubuğu ---- */
 .bildirim{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;max-width:min(620px,calc(100vw - 32px));background:var(--vurgu);color:#fff;padding:11px 16px 11px 18px;border-radius:2px;font-size:14px}
@@ -186,28 +187,94 @@ a{color:inherit;text-decoration:none}
 .devam button[type=submit]:hover{background:var(--vurgu-koyu)}
 .devam .kapat{flex:none;border:0;background:none;color:var(--soluk);font-size:20px;line-height:1;padding:4px 8px}
 .devam:not([hidden]) ~ .bildirim{bottom:98px}
-@media (max-width:560px){ .devam{flex-wrap:wrap} .devam input[name=baslik]{flex-basis:100%} .devam input[type=date]{flex:1} .devam:not([hidden]) ~ .bildirim{bottom:140px} }
 
+/* ---- telefon ve dar ekran: üstte sekmeler, altta yeni iş çubuğu ---- */
 @media (max-width:860px){
+  html{-webkit-tap-highlight-color:transparent}
+  body{touch-action:manipulation}
   .giris{padding-top:8vh}
+  .giris input[type=password]{padding:12px}
+  .giris button[type=submit]{padding:13px 30px}
   .kabuk{display:block}
-  .yan{position:static;height:auto;border-right:0;border-bottom:1px solid var(--cizgi);padding:22px 16px 6px}
-  .yan .bugun{margin-bottom:12px}
-  .yan nav{flex-direction:row;align-items:baseline;overflow-x:auto;gap:22px;scrollbar-width:none}
+
+  /* üst: ad satırı kaydırınca gider, sekmeler ekranın tepesinde kalır */
+  .yan{top:-52px;z-index:6;height:auto;overflow:visible;padding:0;border-right:0;border-bottom:1px solid var(--cizgi);background:var(--zemin)}
+  .yan h1{height:52px;padding:0 16px;font-size:22px;line-height:52px}
+  .yan .bugun,.yan .dipnot{display:none}
+  .yan nav{flex-direction:row;gap:24px;height:46px;padding:0 16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
   .yan nav::-webkit-scrollbar{display:none}
-  .yan nav a,.yan nav .kat-ekle{flex:none;white-space:nowrap;padding:8px 0;border-bottom:2px solid transparent}
+  .yan nav::after{content:"";flex:none;width:1px;order:10}
+  .yan nav a,.yan nav .dallar a,.yan nav .kat-ekle,.yan nav .dallar .kat-ekle{flex:none;white-space:nowrap;padding:0;line-height:44px;border-bottom:2px solid transparent}
   .yan nav a.secili{border-bottom-color:var(--vurgu)}
   .yan nav a span{overflow:visible}
-  .yan nav form{flex:none;width:150px;padding:0}
+  .yan nav .kat-ekle{order:9}
+  .yan nav form{order:9;flex:none;align-self:center;width:170px;padding:0}
+  .yan nav form input{font-size:16px}
   .yan nav hr{display:none}
   .yan nav .dallar{display:contents}
-  .yan nav .dallar a,.yan nav .dallar .kat-ekle{padding:8px 0}
-  .yan .dipnot{display:none}
-  .esitleme{margin:4px 0 6px}
-  .kabuk>main{padding:24px 16px 120px}
-  .ust{flex-wrap:wrap}
-  .ust h2{font-size:28px}
-  .ust input{width:100%;margin:6px 0 0}
-  .duzenle{padding-left:0}
+  /* kayıt durumu ad satırının sağında; sorun varsa sekmelerin altında, kaydırınca da görünür */
+  .esitleme{position:absolute;top:0;right:16px;height:52px;margin:0;align-items:center}
+  .esitleme span{flex:none}
+  .esitleme button{display:none}
+  .esitleme:has(.sorun){position:static;height:auto;padding:8px 16px;border-top:1px solid var(--cizgi);font-size:13px}
+
+  /* ana: başlık sekmede yazdığı için gizli; arama, liste, en altta seyrek işler */
+  .kabuk>main{display:flex;flex-direction:column;max-width:none;padding:4px 16px calc(92px + env(safe-area-inset-bottom,0px))}
+  .ust{display:contents}
+  .ust h2,.ust .sayi{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .hata{order:0;margin:12px 0 0}
+  .ust input{order:1;width:100%;margin:0;padding:12px 2px 10px;font-size:16px}
+  #liste{order:2;margin-bottom:36px}
+  .ust .kat-sil{order:3;align-self:flex-start;padding:12px 0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+  .onay{order:3;margin:0 0 14px}
+  .onay span{flex:1 1 100%}
+  .onay button{padding:9px 18px}
+  .son{order:4;display:block;margin:0;border-top:1px solid var(--cizgi)}
+  .son button{border:0;background:none;padding:14px 0;color:var(--soluk);font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+  .son button.onayli{color:var(--hata)}
+  .bos{margin:28px 0}
+
+  /* yeni iş: başparmağın altında sabit çubuk; yazarken kategori ve tarih üstünde açılır */
+  .ekle{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column-reverse;background:var(--zemin);border-top:1px solid var(--cizgi-koyu);border-bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+  .ekle:focus-within{border-top-color:var(--vurgu);box-shadow:0 -1px 0 var(--vurgu)}
+  .ekle-ust{gap:12px;padding:0}
+  .ekle-ust input{padding:10px 0;font-size:16px}
+  .ekle-ust button{padding:11px 20px;font-size:15px}
+  .ekle-alt{flex-wrap:nowrap;gap:12px;padding:2px 0 8px}
+  .ekle-alt label{flex:1 1 0;min-width:0;gap:0;font-size:0}   /* etiket yazısı gizli: seçim kutusu ve tarih kendini anlatıyor, yer onlara kalsın */
+  .ekle-alt input,.ekle-alt select{flex:1;min-width:0;font-size:15px;padding:8px}
+  /* başka bir alana yazarken ya da devam çubuğu açıkken yer kaplamasın */
+  body:has(#liste input[type=text]:focus,#liste textarea:focus,#ara:focus,#katAd:focus,.devam:not([hidden])) .ekle{display:none}
+
+  .devam{left:0;right:0;bottom:0;transform:none;width:auto;flex-wrap:wrap;gap:8px 10px;border:0;border-top:1.5px solid var(--vurgu);border-radius:0;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+  .devam input[name=baslik]{flex-basis:100%;padding:10px 0;font-size:16px}
+  .devam input[type=date]{flex:1;min-width:0;font-size:15px;padding:9px 8px}
+  .devam button[type=submit]{padding:11px 20px;font-size:15px}
+  .devam .kapat{margin-right:-8px;padding:10px 12px;font-size:22px}
+  .bildirim{left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:7;transform:none;max-width:none;flex-wrap:wrap;gap:0 24px;padding:10px 16px}
+  .bildirim span{flex:1 1 100%}
+  .bildirim button{padding:8px 0 4px}
+  body:has(.ekle:focus-within,.ekle.dolu) .bildirim,.devam:not([hidden]) ~ .bildirim{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+
+  /* liste: parmakla rahat basılan satırlar */
+  .grup{margin-top:30px}
+  .grup:first-child{margin-top:16px}
+  .grup h3{margin-bottom:2px;font-size:21px}
+  .grup h3 button{width:100%;padding:9px 0}
+  .grup li{scroll-margin:58px 0 84px}
   .grup li.acik{margin:-1px -12px 0;padding:0 12px}
+  .grup li:not(.acik) .satir:active{background:var(--band)}
+  .kutu{margin-left:-6px;padding:14px 14px 14px 6px}
+  .kutu input,.kutu span{width:22px;height:22px}
+  .govde{padding:13px 0}
+  .gecmis{padding-left:36px}
+  .gecmis button{padding:7px 0}
+  .duzenle{padding-left:0}
+  .duzenle input[type=text],.duzenle input[type=date],.duzenle textarea,.duzenle select{font-size:16px;padding:10px 12px}
+  .secim span{padding:10px 16px;font-size:15px}
+  .baglar{font-size:14px}
+  .baglar button{padding:6px 0}
+  .alt button{padding:10px 18px;font-size:15px}
+  .alt button.sil{padding:10px}
+  .alt button.sil.onayli{padding:10px 18px}
 }

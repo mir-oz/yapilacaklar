@@ -168,7 +168,7 @@ function uygulamayiAc(d) {
   });
   $('#giris').hidden = true; $('#kabuk').hidden = false;
   $('#bugun').textContent = new Date().toLocaleDateString('tr-TR', {day: 'numeric', month: 'long', weekday: 'long'});
-  ciz(); formuHazirla(); esitlemeCiz();
+  ciz(); formuHazirla(); esitlemeCiz(); sekmeyiGoster();
   setInterval(() => { if (!document.hidden) depo.yenile().catch(() => {}); }, 60000);
   window.addEventListener('focus', () => depo.yenile().catch(() => {}));
 }
@@ -335,6 +335,13 @@ function yanCiz() {
   h += '</div><hr><a href="#g/biten"' + sec('g', 'biten') + '><span>Bitenler</span><b>' + (gorevler.length - acik.length) + '</b></a>';
   $('#nav').innerHTML = h;
 }
+const DAR = matchMedia('(max-width:860px)');
+function sekmeyiGoster() {         // dar ekranda kategoriler yana kayan sekmedir: seçili olan görünür kalsın
+  const n = $('#nav'), s = $('a.secili', n);
+  if (!s || n.scrollWidth <= n.clientWidth) return;
+  const nr = n.getBoundingClientRect(), sr = s.getBoundingClientRect();
+  if (sr.left < nr.left + 16 || sr.right > nr.right - 16) n.scrollLeft += sr.left - nr.left - (nr.width - sr.width) / 2;
+}
 function ciz() {
   bekleyenCizim = false;
   if (gorunum.tur === 'k' && kategoriler.length && !kategoriler.includes(gorunum.ad)) {   // silinmiş kategori
@@ -363,7 +370,7 @@ function ciz() {
   const gr = gruplar(isler);
   let bos = 'Burada iş yok.';
   if (arama) bos = 'Bu aramaya uyan iş yok.';
-  else if (gorunum.tur === 'g' && gorunum.ad === 'hepsi') bos = 'Açık iş yok. Yukarıdan yenisini ekleyebilirsin.';
+  else if (gorunum.tur === 'g' && gorunum.ad === 'hepsi') bos = 'Açık iş yok. “Yeni iş” alanından ekleyebilirsin.';
   else if (gorunum.tur === 'g' && gorunum.ad === 'biten') bos = 'Henüz biten iş yok.';
   $('#liste').innerHTML = gr.length ? gr.map(grupHtml).join('') : '<p class="bos">' + bos + '</p>';
   const alan = $('#liste textarea');
@@ -436,7 +443,8 @@ function devamAc(g) {             // eski ad seçili gelir: yazınca silinir, ok
   const f = $('#devam');
   f.baslik.value = g.baslik; f.tarih.value = '';
   f.hidden = false;
-  f.baslik.focus(); f.baslik.setSelectionRange(0, f.baslik.value.length, 'backward');   // adın başı görünsün
+  f.baslik.focus(); f.baslik.setSelectionRange(0, f.baslik.value.length, 'backward');
+  f.baslik.scrollLeft = 0;          // dar alanda da adın başı görünsün
 }
 function devamKapat() { $('#devam').hidden = true; devamOnceki = null; }
 function kaydir(id) {
@@ -470,7 +478,7 @@ $('#liste').addEventListener('click', e => {
     acikId = acikId === id ? null : id;
     ciz();
     const yeniLi = acikId && liBul(acikId);
-    if (yeniLi) $('.govde', yeniLi).focus();
+    if (yeniLi) { $('.govde', yeniLi).focus(); if (DAR.matches) yeniLi.scrollIntoView({block: 'nearest'}); }
   } else if (is === 'kapat') {
     acikId = null; ciz();
     const eski = liBul(id);
@@ -527,6 +535,12 @@ $('#katSil').addEventListener('click', () => { silOnayi = true; ciz(); $('#katOn
 $('#katOnayHayir').addEventListener('click', () => { silOnayi = false; ciz(); $('#katSil').focus(); });
 $('#katOnayEvet').addEventListener('click', () => { if (gorunum.tur === 'k') kategoriSil(gorunum.ad); });
 $('#cikis').addEventListener('click', cikis);
+$('#cikisAlt').addEventListener('click', e => {      // telefonda sayfanın sonunda; yanlış dokunuşla çıkılmasın diye iki adım
+  const d = e.currentTarget;
+  if (d.classList.contains('onayli')) return cikis();
+  d.classList.add('onayli'); d.textContent = 'Çıkılsın mı? Anahtar ve parola bu cihazdan silinir.';
+  setTimeout(() => { d.classList.remove('onayli'); d.textContent = 'Çıkış'; }, 4000);
+});
 
 /* ---------- olaylar: ekleme, arama, klavye ---------- */
 const form = $('#ekle');
@@ -563,7 +577,7 @@ window.addEventListener('hashchange', () => {
   gorunum = hashOku(); acikId = bekleyenAcik; bekleyenAcik = null; silOnayi = false;
   if (!depo) return;
   if (arama) { arama = ''; $('#ara').value = ''; }
-  ciz(); formuHazirla();
+  ciz(); formuHazirla(); sekmeyiGoster();
   if (acikId) kaydir(acikId); else window.scrollTo(0, 0);
 });
 document.addEventListener('keydown', e => {
