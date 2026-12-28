@@ -62,21 +62,49 @@ async function coz(anahtar, yol, dosya) {
   return dec.decode(await akis(new Uint8Array(acik), DecompressionStream));
 }
 
-/* ---------- liste durumu: {kategoriler: [ad], gorevler: [iş]} ---------- */
-function kategoriBul(durum, ad) { return durum.kategoriler.find(k => duz(k) === duz(ad)) || null; }
-function varsayilanKategori(durum) { return kategoriBul(durum, 'Diğer') || durum.kategoriler[0]; }
+/* ---------- liste durumu: {kategoriler: [ad], gorevler: [iş]} ----------
+   Alt kategori ayrı bir alan değil, adın kendisi: "Ana › Alt". Böylece dosya biçimi değişmez, eski sürüm de
+   okuyabilir. Tek düzey vardır; alt kategoriler listede ana kategorisinin hemen ardında durur ve tam ad
+   en çok 40 karakterdir (eski sürüm 40'tan uzun adı keser). */
+const AYRAC = ' › ';
+const altMi = k => k.includes(AYRAC);
+const anaAd = k => altMi(k) ? k.slice(0, k.indexOf(AYRAC)) : k;
+const altAd = k => altMi(k) ? k.slice(k.indexOf(AYRAC) + AYRAC.length) : '';
+const tamBul = (durum, ad) => durum.kategoriler.find(k => duz(k) === duz(ad)) || null;
+function kategoriBul(durum, ad) {     // "Ana/Alt" ve "Ana > Alt" yazımı da kabul edilir
+  const a = String(ad == null ? '' : ad);
+  return tamBul(durum, a) || (/[\/>›]/.test(a) ? tamBul(durum, a.split(/[\/>›]/).map(x => x.trim()).join(AYRAC)) : null);
+}
+function varsayilanKategori(durum) { return tamBul(durum, 'Diğer') || durum.kategoriler[0]; }
+function duzenliKategoriler(liste) {  // alt kategoriler ana kategorisinin ardına; ana kategorisi eksikse eklenir
+  const analar = [];
+  for (const k of liste) {
+    const a = anaAd(k);
+    if (!analar.some(x => duz(x) === duz(a))) analar.push(liste.find(x => !altMi(x) && duz(x) === duz(a)) || a);
+  }
+  const sonuc = [];
+  for (const a of analar) {
+    sonuc.push(a);
+    for (const k of liste) {
+      const tam = a + AYRAC + altAd(k);
+      if (altMi(k) && duz(anaAd(k)) === duz(a) && !sonuc.some(x => duz(x) === duz(tam))) sonuc.push(tam);
+    }
+  }
+  return sonuc;
+}
 
 function temizDurum(ham) {            // dışarıdan gelen veriyi (içe aktarma, eski dosya) güvenli hâle getirir
   const durum = {kategoriler: [], gorevler: []};
   for (const k of Array.isArray(ham && ham.kategoriler) ? ham.kategoriler : []) {
     const ad = String(k).trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (ad && !kategoriBul(durum, ad)) durum.kategoriler.push(ad);
+    if (ad && !tamBul(durum, ad)) durum.kategoriler.push(ad);
   }
   const isler = Array.isArray(ham && ham.gorevler) ? ham.gorevler.filter(x => x && typeof x === 'object') : [];
   if (!durum.kategoriler.length) {
-    for (const x of isler) { const ad = String(x.kategori || '').trim(); if (ad && !kategoriBul(durum, ad)) durum.kategoriler.push(ad.slice(0, 40)); }
+    for (const x of isler) { const ad = String(x.kategori || '').trim(); if (ad && !tamBul(durum, ad)) durum.kategoriler.push(ad.slice(0, 40)); }
     if (!durum.kategoriler.length) durum.kategoriler.push('Genel');
   }
+  durum.kategoriler = duzenliKategoriler(durum.kategoriler);
   const kimlikler = new Set();
   for (const x of isler) {
     const bitti = !!x.bitti;
@@ -169,18 +197,33 @@ function uygula(durum, op) {          // saf işlev: yeni durum döner, geçersi
   } else if (op.t === 'sil') {
     if (!yeni.gorevler.some(x => x.id === op.id)) throw new DepoHatasi('yok', 'Bu iş artık listede yok.');
     yeni.gorevler = yeni.gorevler.filter(x => x.id !== op.id).map(x => x.onceki === op.id ? Object.assign({}, x, {onceki: null}) : x);
-  } else if (op.t === 'katEkle') {
-    const ad = String(op.ad || '').trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!ad) throw gecersiz('Kategori adı boş olamaz.');
-    if (kategoriBul(yeni, ad)) throw gecersiz('Bu kategori zaten var.');
-    yeni.kategoriler.push(ad);
-  } else if (op.t === 'katSil') {
+  } else if (op.t === 'katEkle') {      // ad "Ana › Alt" biçimindeyse alt kategori
+    const parca = String(op.ad || '').split('›').map(x => x.trim().replace(/\s+/g, ' '));
+    if (parca.length > 2) throw gecersiz('Alt kategorinin altına kategori açılamaz.');
+    if (parca.length === 1) {
+      const ad = parca[0].slice(0, 40);
+      if (!ad) throw gecersiz('Kategori adı boş olamaz.');
+      if (tamBul(yeni, ad)) throw gecersiz('Bu kategori zaten var.');
+      yeni.kategoriler.push(ad);
+    } else {
+      if (!parca[0] || !parca[1]) throw gecersiz('Alt kategori adı boş olamaz.');
+      const ust = tamBul(yeni, parca[0]);
+      if (!ust || altMi(ust)) throw gecersiz('Böyle bir ana kategori yok: ' + parca[0] + '.');
+      const tam = ust + AYRAC + parca[1];
+      if (tam.length > 40) throw gecersiz('Alt kategori adı çok uzun: bu kategoride en çok ' + (40 - ust.length - AYRAC.length) + ' karakter olabilir.');
+      if (tamBul(yeni, tam)) throw gecersiz('Bu alt kategori zaten var.');
+      let yer = yeni.kategoriler.indexOf(ust) + 1;                 // ana kategorinin son alt kategorisinden sonra
+      while (yer < yeni.kategoriler.length && yeni.kategoriler[yer].startsWith(ust + AYRAC)) yer++;
+      yeni.kategoriler.splice(yer, 0, tam);
+    }
+  } else if (op.t === 'katSil') {       // alt kategori: işler ana kategoriye; ana kategori: alt kategorileriyle silinir
     const k = kategoriBul(yeni, op.ad);
     if (!k) throw new DepoHatasi('yok', 'Böyle bir kategori yok.');
-    if (yeni.kategoriler.length === 1) throw gecersiz('Son kategori silinemez.');
-    yeni.kategoriler = yeni.kategoriler.filter(x => x !== k);
-    const hedef = varsayilanKategori(yeni);
-    yeni.gorevler = yeni.gorevler.map(x => x.kategori === k ? Object.assign({}, x, {kategori: hedef}) : x);
+    const giden = altMi(k) ? x => x === k : x => x === k || x.startsWith(k + AYRAC);
+    if (!altMi(k) && yeni.kategoriler.filter(x => !altMi(x)).length === 1) throw gecersiz('Son kategori silinemez.');
+    yeni.kategoriler = yeni.kategoriler.filter(x => !giden(x));
+    const hedef = altMi(k) ? anaAd(k) : varsayilanKategori(yeni);
+    yeni.gorevler = yeni.gorevler.map(x => giden(x.kategori) ? Object.assign({}, x, {kategori: hedef}) : x);
   } else throw gecersiz('Bilinmeyen işlem.');
   return yeni;
 }
@@ -363,6 +406,6 @@ class Depo {
 }
 
 g.Depo = Depo;
-g.DepoAraclari = {Git, DepoHatasi, anahtarTuret, sifrele, coz, uygula, temizDurum, dosyalara, durumdan, simdi, yeniKimlik, kategoriBul, varsayilanKategori, ACIK, ANAHTAR};
+g.DepoAraclari = {Git, DepoHatasi, anahtarTuret, sifrele, coz, uygula, temizDurum, dosyalara, durumdan, simdi, yeniKimlik, kategoriBul, varsayilanKategori, AYRAC, anaAd, altAd, altMi, ACIK, ANAHTAR};
 if (typeof module !== 'undefined' && module.exports) module.exports = {Depo, ...g.DepoAraclari};
 })(typeof globalThis !== 'undefined' ? globalThis : this);

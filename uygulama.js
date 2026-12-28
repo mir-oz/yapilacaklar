@@ -1,7 +1,7 @@
 /* Yapılacaklar — arayüz. Veri katmanı depo.js'te; burada yalnızca giriş ekranı ve liste var. */
 (function () {
 'use strict';
-const {Git, simdi, yeniKimlik, temizDurum, kategoriBul} = DepoAraclari;
+const {Git, simdi, yeniKimlik, temizDurum, kategoriBul, AYRAC, anaAd, altAd, altMi} = DepoAraclari;
 const $ = (s, kok = document) => kok.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kucuk = s => String(s).toLocaleLowerCase('tr');
@@ -21,6 +21,7 @@ let arama = '';
 let acikId = null;
 let bekleyenCizim = false, bekleyenAcik = null;
 let katEkleniyor = false, katTaslak = '';
+let altEkleniyor = false, altTaslak = '';
 let silOnayi = false;
 let devamOnceki = null;
 let kapali = new Set();
@@ -159,6 +160,10 @@ async function cikis() {
 function veriAl() { gorevler = depo.durum.gorevler; kategoriler = depo.durum.kategoriler; }
 function islem(op) { depo.islem(op); veriAl(); }           // geçersizse hata fırlatır
 const bul = id => gorevler.find(g => g.id === id);
+/* alt kategori, adı "Ana › Alt" olan kategoridir (depo.js); ana kategori alt kategorilerindeki işleri de kapsar */
+const anaKategoriler = () => kategoriler.filter(k => !altMi(k));
+const altlari = ana => kategoriler.filter(k => k.startsWith(ana + AYRAC));
+const icinde = (kat, g) => g.kategori === kat || g.kategori.startsWith(kat + AYRAC);
 
 function uygulamayiAc(d) {
   depo = d; veriAl();
@@ -186,7 +191,7 @@ function hataGoster(mesaj) { const h = $('#hata'); h.textContent = mesaj; h.hidd
 function hataGizle() { $('#hata').hidden = true; }
 function mesgul() {
   const a = document.activeElement;
-  return !!(a && a.closest && (a.closest('.duzenle') || a.id === 'katAd'));
+  return !!(a && a.closest && (a.closest('.duzenle') || a.id === 'katAd' || a.classList.contains('alt-ad')));
 }
 
 /* ---------- tarih ---------- */
@@ -229,21 +234,27 @@ function gorunen() {
     const a = kucuk(arama);
     return gorevler.filter(g => kucuk(g.baslik + ' ' + (g.detay || '') + ' ' + g.kategori).includes(a));
   }
-  if (gorunum.tur === 'k') return gorevler.filter(g => !g.bitti && g.kategori === gorunum.ad);
+  if (gorunum.tur === 'k') return gorevler.filter(g => !g.bitti && icinde(gorunum.ad, g));
   if (gorunum.ad === 'biten') return gorevler.filter(g => g.bitti);
   return gorevler.filter(g => !g.bitti);
 }
+function altGruplar(ana, isler, sirala, onEk) {     // bir ana kategorinin, içinde iş olan alt kategorileri
+  return altlari(ana).map(k => ({ad: altAd(k), anahtar: onEk + k, isler: isler.filter(g => g.kategori === k).sort(sirala)})).filter(a => a.isler.length);
+}
+function agac(isler, sirala, onEk) {                // ana kategori başlıkları, içlerinde alt kategori başlıkları
+  return anaKategoriler().map(ana => ({ad: ana, anahtar: onEk + ana, isler: isler.filter(g => g.kategori === ana).sort(sirala), altlar: altGruplar(ana, isler, sirala, onEk)}))
+    .filter(gr => gr.isler.length || gr.altlar.length);
+}
 function gruplar(isler) {
   if (!isler.length) return [];
-  if (arama || (gorunum.tur === 'g' && gorunum.ad === 'hepsi'))
-    return kategoriler.map(ad => ({ad, isler: isler.filter(g => g.kategori === ad).sort((a, b) => (a.bitti - b.bitti) || karsilastir(a, b))}))
-      .filter(gr => gr.isler.length);
-  if (gorunum.tur === 'g' && gorunum.ad === 'biten')      // kategori başlıkları altında, en son biten üstte
-    return kategoriler.map(ad => ({ad, anahtar: 'biten:' + ad, isler: isler.filter(g => g.kategori === ad).sort(bitisSirasi)})).filter(gr => gr.isler.length);
-  return [{ad: '', isler: isler.slice().sort(karsilastir)}];
+  if (arama || (gorunum.tur === 'g' && gorunum.ad === 'hepsi')) return agac(isler, (a, b) => (a.bitti - b.bitti) || karsilastir(a, b), '');
+  if (gorunum.tur === 'g' && gorunum.ad === 'biten') return agac(isler, bitisSirasi, 'biten:');      // en son biten üstte
+  // kategori görünümü: önce doğrudan kategorideki işler, ardından alt kategoriler
+  return [{ad: '', isler: isler.filter(g => g.kategori === gorunum.ad).sort(karsilastir), altlar: altGruplar(gorunum.ad, isler, karsilastir, '')}];
 }
-function tasimaHedefi(ad) {        // depo katmanındaki kuralla aynı: varsa Diğer, yoksa ilk kategori
-  const kalanlar = kategoriler.filter(k => k !== ad);
+function tasimaHedefi(ad) {        // depo katmanındaki kuralla aynı: alt kategori → ana kategorisi; ana kategori → varsa Diğer, yoksa ilk kategori
+  if (altMi(ad)) return anaAd(ad);
+  const kalanlar = anaKategoriler().filter(k => k !== ad);
   return kalanlar.find(k => kucuk(k) === 'diğer') || kalanlar[0];
 }
 
@@ -314,36 +325,55 @@ function gorevHtml(g) {
   return '<li data-id="' + esc(g.id) + '" class="' + liSinif(g) + '"><div class="satir">' + satirHtml(g) + '</div>' +
     (acikId === g.id ? gecmisHtml(g) + duzenleHtml(g) : '') + '</li>';
 }
-function grupHtml(gr) {
+function grupHtml(gr, alt) {
   const anahtar = gr.anahtar || gr.ad;      // Bitenler'deki başlık ayrı açılıp kapanır
   const k = gr.ad && kapali.has(anahtar) && !arama;
+  const altlar = gr.altlar || [];
+  const sayi = gr.isler.length + altlar.reduce((t, a) => t + a.isler.length, 0);
   const baslik = !gr.ad ? '' :
     '<h3><button type="button" data-is="grup" data-ad="' + esc(anahtar) + '" aria-expanded="' + !k + '"><span class="ok"></span>' +
-    esc(gr.ad) + ' <span class="say">' + gr.isler.length + '</span></button></h3>';
-  return '<section class="grup' + (k ? ' kapali' : '') + '">' + baslik + '<ul>' + gr.isler.map(gorevHtml).join('') + '</ul></section>';
+    esc(gr.ad) + ' <span class="say">' + sayi + '</span></button></h3>';
+  return '<section class="grup' + (alt === true ? ' altgrup' : '') + (k ? ' kapali' : '') + '">' + baslik +
+    (gr.isler.length ? '<ul>' + gr.isler.map(gorevHtml).join('') + '</ul>' : '') +
+    altlar.map(a => grupHtml(a, true)).join('') + '</section>';
 }
 function yanCiz() {
   const odak = document.activeElement;
-  if (odak && odak.id === 'katAd') return;        // kategori adı yazılırken menüye dokunma
+  if (odak && (odak.id === 'katAd' || odak.classList.contains('alt-ad'))) return;        // kategori adı yazılırken menüye dokunma
   const sec = (tur, ad) => !arama && gorunum.tur === tur && gorunum.ad === ad ? ' class="secili" aria-current="page"' : '';
   const acik = gorevler.filter(g => !g.bitti);
   const geciken = acik.filter(g => g.tarih && gunFarki(g.tarih) < 0).length;
   let h = '<a href="#g/hepsi"' + sec('g', 'hepsi') + '><span>Tüm işler</span>' +
     (geciken ? '<i title="' + geciken + ' iş gecikti"></i>' : '') + '<b>' + acik.length + '</b></a>';
-  h += '<div class="dallar">' + kategoriler.map(k => '<a href="#k/' + encodeURIComponent(k) + '"' + sec('k', k) + '><span>' + esc(k) + '</span><b>' +
-    acik.filter(g => g.kategori === k).length + '</b></a>').join('');
+  const suAna = !arama && gorunum.tur === 'k' ? anaAd(gorunum.ad) : null;      // açık olan ana kategori (alt kategorisindeyken de)
+  const bag = (k, yazi, n, sinif) => '<a href="#k/' + encodeURIComponent(k) + '"' + sinif + '><span>' + esc(yazi) + '</span><b>' + n + '</b></a>';
+  const altBaglar = ana => altlari(ana).map(k => bag(k, altAd(k), acik.filter(g => g.kategori === k).length, sec('k', k))).join('');
+  const altForm = () => '<form class="alt-form"><input class="alt-ad" maxlength="' + Math.max(1, 40 - suAna.length - AYRAC.length) +
+    '" placeholder="Alt kategori adı" aria-label="Yeni alt kategori adı" value="' + esc(altTaslak) + '"></form>';
+  h += '<div class="dallar">' + anaKategoriler().map(ana => {
+    const ic = altBaglar(ana) + (suAna === ana && altEkleniyor ? altForm() : '');
+    return bag(ana, ana, acik.filter(g => icinde(ana, g)).length, sec('k', ana) || (suAna === ana ? ' class="icinde"' : '')) +
+      (ic ? '<div class="altlar">' + ic + '</div>' : '');
+  }).join('');
   h += katEkleniyor
     ? '<form id="katForm"><input id="katAd" maxlength="40" placeholder="Kategori adı" aria-label="Yeni kategori adı" value="' + esc(katTaslak) + '"></form>'
     : '<button type="button" class="kat-ekle" id="katEkle">+ Kategori ekle</button>';
   h += '</div><hr><a href="#g/biten"' + sec('g', 'biten') + '><span>Bitenler</span><b>' + (gorevler.length - acik.length) + '</b></a>';
   $('#nav').innerHTML = h;
+  // dar ekranda alt kategoriler, sekmelerin altında ikinci bir şerittir
+  const serit = $('#altNav');
+  serit.hidden = !(suAna && (altlari(suAna).length || altEkleniyor));
+  serit.innerHTML = serit.hidden ? '' : '<a href="#k/' + encodeURIComponent(suAna) + '"' + sec('k', suAna) + '><span>Hepsi</span></a>' +
+    altBaglar(suAna) + (altEkleniyor ? altForm() : '');
 }
 const DAR = matchMedia('(max-width:860px)');
 function sekmeyiGoster() {         // dar ekranda kategoriler yana kayan sekmedir: seçili olan görünür kalsın
-  const n = $('#nav'), s = $('a.secili', n);
-  if (!s || n.scrollWidth <= n.clientWidth) return;
-  const nr = n.getBoundingClientRect(), sr = s.getBoundingClientRect();
-  if (sr.left < nr.left + 16 || sr.right > nr.right - 16) n.scrollLeft += sr.left - nr.left - (nr.width - sr.width) / 2;
+  for (const n of [$('#nav'), $('#altNav')]) {
+    const s = [...n.querySelectorAll('a.secili, a.icinde')].find(e => e.offsetParent);
+    if (!s || n.scrollWidth <= n.clientWidth) continue;
+    const nr = n.getBoundingClientRect(), sr = s.getBoundingClientRect();
+    if (sr.left < nr.left + 16 || sr.right > nr.right - 16) n.scrollLeft += sr.left - nr.left - (nr.width - sr.width) / 2;
+  }
 }
 function ciz() {
   bekleyenCizim = false;
@@ -358,12 +388,17 @@ function ciz() {
   document.title = (arama ? 'Arama' : ad) + ' · Yapılacaklar';
 
   const katGorunumu = !arama && gorunum.tur === 'k';
-  $('#katSil').hidden = !(katGorunumu && kategoriler.length > 1) || silOnayi;
+  const altGorunumu = katGorunumu && altMi(gorunum.ad);
+  const silDugme = $('#katSil');
+  silDugme.textContent = altGorunumu ? 'Alt kategoriyi sil' : 'Kategoriyi sil';
+  silDugme.hidden = !(katGorunumu && (altGorunumu || anaKategoriler().length > 1)) || silOnayi;
+  $('#altEkle').hidden = !katGorunumu || altGorunumu || silOnayi || altEkleniyor;       // alt kategorinin altına açılmaz
   const onay = $('#katOnay');
   onay.hidden = !(katGorunumu && silOnayi);
   if (!onay.hidden) {
-    const n = gorevler.filter(g => g.kategori === gorunum.ad).length;
-    $('span', onay).textContent = '“' + gorunum.ad + '” kategorisi silinsin mi?' +
+    const n = gorevler.filter(g => icinde(gorunum.ad, g)).length, a = altGorunumu ? 0 : altlari(gorunum.ad).length;
+    $('span', onay).textContent = '“' + (altGorunumu ? altAd(gorunum.ad) : gorunum.ad) + '” ' + (altGorunumu ? 'alt kategorisi' : 'kategorisi') + ' silinsin mi?' +
+      (a ? ' ' + a + ' alt kategorisi de silinir.' : '') +
       (n ? ' İçindeki ' + n + ' iş “' + tasimaHedefi(gorunum.ad) + '” kategorisine taşınır.' : '');
   }
 
@@ -417,11 +452,19 @@ function kategoriEkle(ad) {
   location.hash = '#k/' + encodeURIComponent(kategoriBul(depo.durum, ad));
 }
 function kategoriSil(ad) {
-  const n = gorevler.filter(g => g.kategori === ad).length, hedef = tasimaHedefi(ad);
+  const n = gorevler.filter(g => icinde(ad, g)).length, hedef = tasimaHedefi(ad), alt = altMi(ad);
   if (!dene(() => islem({t: 'katSil', ad}))) return;
   silOnayi = false; acikId = null;
-  bildir('“' + ad + '” silindi' + (n ? ', ' + n + ' iş “' + hedef + '” kategorisine taşındı.' : '.'));
-  if (location.hash === '#g/hepsi') ciz(); else location.hash = '#g/hepsi';
+  bildir('“' + (alt ? altAd(ad) : ad) + '” silindi' + (n ? ', ' + n + ' iş “' + hedef + '” kategorisine taşındı.' : '.'));
+  const donus = alt ? '#k/' + encodeURIComponent(hedef) : '#g/hepsi';      // alt kategori silinince ana kategorisine dönülür
+  if (location.hash === donus) ciz(); else location.hash = donus;
+}
+function altKategoriEkle(ad) {
+  const tam = anaAd(gorunum.ad) + AYRAC + ad;
+  if (!dene(() => islem({t: 'katEkle', ad: tam}))) return;
+  altEkleniyor = false; altTaslak = '';
+  if (document.activeElement && document.activeElement.classList.contains('alt-ad')) document.activeElement.blur();
+  location.hash = '#k/' + encodeURIComponent(kategoriBul(depo.durum, tam));
 }
 let bildirimZamani;
 function bildir(metin, dugmeler) {
@@ -526,9 +569,29 @@ nav.addEventListener('click', e => {
 });
 nav.addEventListener('input', e => { if (e.target.id === 'katAd') katTaslak = e.target.value; });
 nav.addEventListener('submit', e => {
+  if (e.target.id !== 'katForm') return;
   e.preventDefault();
   const ad = katTaslak.trim();
   if (ad) kategoriEkle(ad);
+});
+/* alt kategori: düğme görünüm başlığında; ad alanı masaüstünde yan sütunda, dar ekranda alt şeritte açılır */
+$('#altEkle').addEventListener('click', () => {
+  altEkleniyor = true; altTaslak = '';
+  ciz();
+  const alan = [...document.querySelectorAll('.alt-ad')].find(e => e.offsetParent);
+  if (alan) alan.focus();
+});
+const yan = $('.yan');
+yan.addEventListener('input', e => { if (e.target.classList.contains('alt-ad')) altTaslak = e.target.value; });
+yan.addEventListener('submit', e => {
+  if (!e.target.classList.contains('alt-form')) return;
+  e.preventDefault();
+  const ad = altTaslak.trim();
+  if (ad) altKategoriEkle(ad);
+});
+yan.addEventListener('focusout', e => {
+  if (!e.target.classList.contains('alt-ad')) return;
+  setTimeout(() => { if (altEkleniyor && !altTaslak.trim()) { altEkleniyor = false; ciz(); } }, 80);
 });
 nav.addEventListener('focusout', e => {
   if (e.target.id !== 'katAd') return;
@@ -577,7 +640,7 @@ function formuHazirla() {      // kategori görünümündeyken yeni iş o katego
 
 $('#ara').addEventListener('input', e => { arama = e.target.value.trim(); acikId = null; silOnayi = false; ciz(); });
 window.addEventListener('hashchange', () => {
-  gorunum = hashOku(); acikId = bekleyenAcik; bekleyenAcik = null; silOnayi = false;
+  gorunum = hashOku(); acikId = bekleyenAcik; bekleyenAcik = null; silOnayi = false; altEkleniyor = false; altTaslak = '';
   if (!depo) return;
   if (arama) { arama = ''; $('#ara').value = ''; }
   ciz(); formuHazirla(); sekmeyiGoster();
@@ -590,6 +653,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('#devam').hidden) devamKapat();
     else if (t.id === 'katAd') { katEkleniyor = false; katTaslak = ''; t.blur(); yanCiz(); }
+    else if (t.classList.contains('alt-ad')) { altEkleniyor = false; altTaslak = ''; t.blur(); ciz(); }
     else if (t.id === 'ara' && arama) { t.value = ''; arama = ''; ciz(); }
     else if (silOnayi) { silOnayi = false; ciz(); }
     else if (acikId) { const id = acikId; acikId = null; ciz(); const li = liBul(id); if (li) $('.govde', li).focus(); }

@@ -11,7 +11,7 @@
 const {execFileSync} = require('node:child_process');
 const os = require('node:os');
 const AYAR = require('../ayar.js');
-const {Depo, Git, simdi, yeniKimlik, kategoriBul} = require('../depo.js');
+const {Depo, Git, simdi, yeniKimlik, kategoriBul, AYRAC} = require('../depo.js');
 const SERVIS = 'yapilacaklar-parola';
 if (process.env.YAPILACAKLAR_DAL) AYAR.dal = process.env.YAPILACAKLAR_DAL;      // yalnızca deneme için
 const BU = 'node ' + __filename;
@@ -67,7 +67,7 @@ async function main() {
     if (s.kategori) {
       const k = kategoriBul(d.durum, s.kategori);
       if (!k) cik('Böyle bir kategori yok: ' + s.kategori + '. Var olanlar: ' + kategoriler.join(', ') + '.');
-      kategoriler = [k];
+      kategoriler = kategoriler.filter(x => x === k || x.startsWith(k + AYRAC));      // ana kategori, alt kategorileriyle
     }
     let toplam = 0;
     for (const k of kategoriler) {

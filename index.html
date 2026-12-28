@@ -10,7 +10,7 @@
 <title>Yapılacaklar</title>
 <link rel="icon" href="simge/simge.svg" type="image/svg+xml">
 <link rel="manifest" href="uygulama.webmanifest">
-<link rel="stylesheet" href="bicim.css?s=20261228135026">
+<link rel="stylesheet" href="bicim.css?s=20261228140319">
 </head>
 <body>
 
@@ -39,6 +39,7 @@
     <h1>Yapılacaklar</h1>
     <p class="bugun" id="bugun"></p>
     <nav id="nav" aria-label="Kategoriler"></nav>
+    <div class="alt-nav" id="altNav" role="navigation" aria-label="Alt kategoriler" hidden></div>
     <p class="dipnot"><kbd>N</kbd> yeni iş · <kbd>/</kbd> ara · <kbd>Esc</kbd> kapat</p>
     <p class="esitleme"><span id="esitleme" role="status"></span><button type="button" id="cikis">Çıkış</button></p>
   </aside>
@@ -47,6 +48,7 @@
     <div class="ust">
       <h2 id="baslik">Tüm işler</h2>
       <span class="sayi" id="sayi"></span>
+      <button type="button" class="alt-ekle" id="altEkle" hidden>Alt kategori ekle</button>
       <button type="button" class="kat-sil" id="katSil" hidden>Kategoriyi sil</button>
       <input type="search" id="ara" placeholder="Ara" aria-label="İşlerde ara" autocomplete="off">
     </div>
@@ -78,8 +80,8 @@
 </form>
 <div class="bildirim" id="bildirim" role="status" hidden></div>
 
-<script src="ayar.js?s=20261228135026"></script>
-<script src="depo.js?s=20261228135026"></script>
-<script src="uygulama.js?s=20261228135026"></script>
+<script src="ayar.js?s=20261228140319"></script>
+<script src="depo.js?s=20261228140319"></script>
+<script src="uygulama.js?s=20261228140319"></script>
 </body>
 </html>
