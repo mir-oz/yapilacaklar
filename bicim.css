@@ -111,12 +111,11 @@ a{color:inherit;text-decoration:none}
 .grup.kapali h3 .ok{transform:rotate(-90deg)}
 .grup h3 .say{font:400 13px var(--sans);color:var(--soluk);font-variant-numeric:tabular-nums}
 .grup.kapali ul,.grup.kapali>.grup{display:none}
-/* alt kategori: ana kategorinin içinde, daha küçük başlıkla */
-.grup .grup{margin-top:22px}
+/* alt kategori: ana kategorinin içinde, soldaki ince çizgiye bağlı ve içeriden başlar; başlığı bir boy küçük */
+.grup .grup{margin:22px 0 0 3px;padding-left:22px;border-left:1px solid var(--cizgi-koyu)}
 .grup>.grup:first-child{margin-top:0}
-.grup>h3+.grup{margin-top:4px}
-.grup.altgrup h3{margin-bottom:8px;font:600 14px/1.3 var(--sans);color:var(--ikincil)}
-.grup.altgrup h3 .say{font-weight:400}
+.grup>h3+.grup{margin-top:8px}
+.grup.altgrup h3{margin-bottom:10px;font-size:18px}
 .grup ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--cizgi)}
 .grup li{border-bottom:1px solid var(--cizgi);transition:opacity .2s}
 .grup li.gidiyor{opacity:.25}
@@ -287,6 +286,8 @@ a{color:inherit;text-decoration:none}
   .grup h3 button{width:100%;padding:9px 0}
   .grup li{scroll-margin:100px 0 84px}
   .grup li.acik{margin:-1px -12px 0;padding:0 12px}
+  .grup .grup{padding-left:15px}
+  .grup.altgrup h3{margin-bottom:2px;font-size:18px}
   .grup li:not(.acik) .satir:active{background:var(--band)}
   .kutu{margin-left:-6px;padding:14px 14px 14px 6px}
   .kutu input,.kutu span{width:22px;height:22px}
