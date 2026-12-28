@@ -293,6 +293,9 @@ function bagHtml(g) {             // biten işin altında: devamı hangi iş
   return h ? '<div class="baglar">' + h + '</div>' : '';
 }
 function duzenleHtml(g) {
+  const bilgi = [];
+  if (/^\d{4}-\d{2}-\d{2}/.test(g.olusturma || '')) bilgi.push('Oluşturuldu: ' + tarihYaz(g.olusturma));
+  if (g.kaynak) bilgi.push('Kaynak: ' + esc(g.kaynak));
   return '<div class="duzenle">' +
     '<label class="alan"><span>İş</span><input type="text" name="baslik" maxlength="300" value="' + esc(g.baslik) + '"></label>' +
     '<label class="alan"><span>Not</span><textarea name="detay" rows="3">' + esc(g.detay || '') + '</textarea></label>' +
@@ -301,7 +304,7 @@ function duzenleHtml(g) {
       '<label class="alan tarih"><span>Tarih</span><input type="date" name="tarih" value="' + esc(g.tarih || '') + '"></label>' +
       '<fieldset class="alan"><legend>Öncelik</legend>' + secimHtml('oncelik', ONCELIK, g.oncelik) + '</fieldset>' +
     '</div>' + bagHtml(g) +
-    '<div class="alt"><span class="kaynak">' + (g.kaynak ? 'Kaynak: ' + esc(g.kaynak) : '') + '</span>' +
+    '<div class="alt"><span class="kaynak">' + bilgi.join(' · ') + '</span>' +
       '<button type="button" class="sil" data-is="sil">Sil</button>' +
       '<button type="button" data-is="kapat">Kapat</button></div>' +
     '</div>';
