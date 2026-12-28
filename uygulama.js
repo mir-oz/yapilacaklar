@@ -195,9 +195,9 @@ function gunFarki(iso) {
   const bugun = new Date(); bugun.setHours(0, 0, 0, 0);
   return Math.round((new Date(y, a - 1, g) - bugun) / 864e5);
 }
-function tarihYaz(iso) {
+function tarihYaz(iso, yilli) {    // yilli: içinde bulunulan yıl olsa da yılı yaz
   const [y, a, g] = iso.slice(0, 10).split('-').map(Number);
-  return g + ' ' + AYLAR[a - 1] + (y !== new Date().getFullYear() ? ' ' + y : '');
+  return g + ' ' + AYLAR[a - 1] + (yilli || y !== new Date().getFullYear() ? ' ' + y : '');
 }
 function kalan(k) {
   if (k === 0) return 'bugün';
@@ -294,7 +294,7 @@ function bagHtml(g) {             // biten işin altında: devamı hangi iş
 }
 function duzenleHtml(g) {
   const bilgi = [];
-  if (/^\d{4}-\d{2}-\d{2}/.test(g.olusturma || '')) bilgi.push('Oluşturuldu: ' + tarihYaz(g.olusturma));
+  if (/^\d{4}-\d{2}-\d{2}/.test(g.olusturma || '')) bilgi.push('Oluşturuldu: ' + tarihYaz(g.olusturma, true));
   if (g.kaynak) bilgi.push('Kaynak: ' + esc(g.kaynak));
   return '<div class="duzenle">' +
     '<label class="alan"><span>İş</span><input type="text" name="baslik" maxlength="300" value="' + esc(g.baslik) + '"></label>' +
